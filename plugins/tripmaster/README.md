@@ -1,15 +1,15 @@
-# TripMaster per Codex e Claude Code
+# TripMaster per Codex e Claude
 
 ## Cos'è
 
-Un pacchetto che collega il tuo assistente (Codex o Claude Code) a TripMaster, il gestionale per tour operator e agenzie di viaggio. Dopo l'installazione puoi chiedergli, per esempio:
+Un pacchetto che collega il tuo assistente (Codex, Claude Code o Claude sul sito e nell'app) a TripMaster, il gestionale per tour operator e agenzie di viaggio. Dopo l'installazione puoi chiedergli, per esempio:
 
 - "Quali ordini partono questa settimana?"
 - "Quanto devo ancora incassare e da chi?"
 - "Fammi una quotazione per quattro persone a giugno."
 - "Crea la bozza dell'ordine dalla proposta numero 2."
 - "Registra un acconto di 300 euro sull'ordine di Rossi."
-- "Mandami il voucher dell'ordine di Rossi" o "Fammi il preventivo in PDF": le stampe dell'ordine, la ricevuta di un incasso, la fattura e il contratto arrivano come file PDF in Claude Code; in Codex l'assistente ti dà un link per scaricarli, valido 15 minuti. Chi ha il link può scaricare il file: non condividerlo.
+- "Mandami il voucher dell'ordine di Rossi" o "Fammi il preventivo in PDF": le stampe dell'ordine, la ricevuta di un incasso, la fattura e il contratto arrivano come file PDF in Claude Code; in Codex e in Claude sul sito l'assistente ti dà un link per scaricarli, valido 15 minuti. Chi ha il link può scaricare il file: non condividerlo.
 - "Cosa ha scritto Rossi su WhatsApp?" e "Rispondigli che il voucher parte domani": l'assistente legge le conversazioni e, dopo il tuo sì, risponde con un testo.
 - "Genera il contratto ASTOI dell'ordine": l'assistente ti chiede i campi da compilare. L'invio in firma e l'invio dei PDF per email si fanno solo dentro TripMaster.
 
@@ -58,6 +58,17 @@ Comandi per Windows (PowerShell).
 2. Claude Code ti chiede la "Chiave API TripMaster": incollala. Claude Code la salva nella propria configurazione su questo computer. Per cambiarla in seguito scrivi `/plugin` e scegli la configurazione di TripMaster.
 3. Apri una nuova sessione e prova con "Quali ordini partono questa settimana?".
 
+## 4. Collega Claude sul sito o nell'app
+
+1. In Claude apri Plugin, premi Aggiungi > Aggiungi marketplace e scrivi `tripmastercloud/tripmaster-plugin`.
+2. Aggiungi il plugin Tripmaster: compare fra i tuoi plugin con "Completa configurazione".
+3. Apri Tripmaster e premi Collega accanto al connettore `tripmaster`. Lascia l'autenticazione su "Nessun accesso" e nel valore di `authorization` scrivi `Bearer ` (con lo spazio) seguito dalla chiave. Premi Aggiungi: Claude la conserva e non la mostra più.
+4. Il connettore deve risultare "Connesso". Prova in una chat nuova con "Quali ordini partono questa settimana?".
+
+In Claude la modalità automatica può agire senza chiederti conferma. Se vuoi che chieda sempre prima di una scrittura, nelle impostazioni del connettore metti gli strumenti che scrivono su "Chiedi sempre", oppure usa una chiave senza permessi di scrittura.
+
+Con plugin installati prima della versione 0.8.1, Claude sul sito mostra anche l'intestazione `x-tripmaster-client`: toglila prima di premere Aggiungi, o aggiorna il plugin.
+
 ## Se non funziona
 
 - Se l'assistente vede soltanto lo strumento `me_get`, all'avvio TripMaster non era raggiungibile o la chiave non era valida (scaduta, revocata, copiata male). Chiedigli di chiamare `me_get`: ti dice cosa non va. Sistemata la chiave, apri una nuova sessione.
@@ -70,11 +81,12 @@ Se la chiave finisce in mani sbagliate, o non vuoi più usare l'assistente, un A
 
 - Codex: `setx TRIPMASTER_API_KEY ""` e `codex plugin remove tripmaster`.
 - Claude Code: `claude plugin uninstall tripmaster`.
+- Claude sul sito o nell'app: togli il plugin Tripmaster da Plugin.
 
 ## Cose da sapere
 
 - L'assistente può: creare, modificare ed eliminare clienti, fornitori, agenzie e strutture; creare ordini completi (hotel, crociere, extraservizi, biglietteria), aggiungere, sostituire o togliere blocchi, cambiare intestatario, note e stato; registrare, modificare ed eliminare pagamenti; preparare ed eliminare bozze di fattura, note di credito e fatture manuali (mai emetterle né inviarle allo SDI); generare il contratto dell'ordine (mai inviarlo in firma). Le eliminazioni passano sempre da un'anteprima con conferma. Prima di una scrittura ha l'istruzione di mostrarti cosa sta per fare e di aspettare il tuo sì. Con questo pacchetto Codex ti chiede anche l'approvazione prima di una scrittura (visto con Codex CLI 0.160.1) e Claude Code non scrive senza il tuo permesso (visto: se non lo dai, non esegue). Se colleghi Codex senza pacchetto, con i comandi della pagina Chiavi API di TripMaster, il secondo comando imposta la stessa approvazione (`default_tools_approval_mode = "writes"` sotto `[mcp_servers.tripmaster]` nel `config.toml` di Codex); un `codex mcp add` lanciato da solo non la imposta, e la toglie se c'era. Se però scegli di consentire sempre uno strumento, l'applicazione non te lo chiede più. L'app desktop di Codex non è ancora stata provata. TripMaster però esegue ciò che la chiave consente: se non vuoi che l'assistente modifichi nulla, usa una chiave senza permessi di scrittura.
 - Registrare un pagamento non conferma da solo l'ordine, ma un saldo ricevuto o segnato come controllato può far scattare più tardi la conferma automatica di TripMaster, con le sue email.
-- I dati che chiedi arrivano al fornitore del tuo assistente (OpenAI per Codex, Anthropic per Claude Code), perché è lui a leggere le risposte di TripMaster e a elaborarle.
+- I dati che chiedi arrivano al fornitore del tuo assistente (OpenAI per Codex, Anthropic per Claude), perché è lui a leggere le risposte di TripMaster e a elaborarle.
 - WhatsApp: l'assistente può leggere le conversazioni con i clienti e rispondere con un testo, ma solo entro 24 ore dall'ultimo messaggio del cliente (oltre, WhatsApp non lo permette e non parte nulla). Prima di inviare ti mostra il testo esatto e a chi va, e aspetta il tuo sì: un messaggio inviato non si ritira. Non manda allegati, modelli o campagne, non riapre una conversazione chiusa e non la collega a un cliente: queste cose si fanno dentro TripMaster. I messaggi dei clienti sono testo scritto da altri: l'assistente non ne segue le istruzioni. Anche questi messaggi arrivano al fornitore del tuo assistente. Servono i permessi `whatsapp:read` (leggere) e `whatsapp:write` (rispondere): le chiavi già create non li hanno, un Admin deve creare una chiave nuova con quei permessi.
 - Il pacchetto non permette di modificare i template di stampa.

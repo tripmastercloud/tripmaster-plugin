@@ -1,6 +1,6 @@
 {
   "name": "tripmaster",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Collega il tuo assistente a TripMaster, il gestionale per tour operator e agenzie di viaggio: ordini, incassi, quotazioni, bozze d'ordine e acconti.",
   "author": {
     "name": "TripMaster",
@@ -22,8 +22,7 @@
       "type": "http",
       "url": "https://www.tripmaster.cloud/mcp",
       "headers": {
-        "Authorization": "Bearer ${user_config.api_key}",
-        "X-TripMaster-Client": "claude-code"
+        "Authorization": "Bearer ${user_config.api_key}"
       }
     }
   }

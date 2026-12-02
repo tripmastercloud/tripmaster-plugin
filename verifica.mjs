@@ -93,8 +93,10 @@ function controlla(file, strumenti) {
     if (srvClaude) {
       if (srvClaude.type !== 'http') err.push('claude plugin.json: type deve essere http');
       if (srvClaude.headers?.Authorization !== 'Bearer ${user_config.api_key}') err.push('claude plugin.json: header Authorization deve essere Bearer ${user_config.api_key}');
-      // Il server MCP manda il PDF come risorsa incorporata solo a chi si dichiara (Accesso.RiceveFile): Codex no.
-      if (srvClaude.headers?.['X-TripMaster-Client'] !== 'claude-code') err.push('claude plugin.json: header X-TripMaster-Client deve essere claude-code');
+      // Solo Authorization: Claude sul sito rifiuta gli header personalizzati non approvati da Anthropic. Claude Code il
+      // server lo riconosce dallo User-Agent (Accesso.RiceveFile).
+      const altri = Object.keys(srvClaude.headers ?? {}).filter((h) => h !== 'Authorization');
+      if (altri.length) err.push('claude plugin.json: header in più (' + altri.join(', ') + '), Claude sul sito li rifiuta');
     }
   }
 
