@@ -1,0 +1,25 @@
+{
+  "name": "tripmaster",
+  "version": "0.8.0",
+  "description": "Collega il tuo assistente a TripMaster, il gestionale per tour operator e agenzie di viaggio: ordini, incassi, quotazioni, bozze d'ordine e acconti.",
+  "author": {
+    "name": "TripMaster",
+    "url": "https://www.tripmaster.cloud/"
+  },
+  "homepage": "https://www.tripmaster.cloud/",
+  "skills": "./skills/",
+  "mcpServers": "./.codex-plugin/mcp.json",
+  "interface": {
+    "displayName": "TripMaster",
+    "shortDescription": "Ordini, incassi e quotazioni del tuo tour operator o agenzia",
+    "longDescription": "Chiedi all'assistente gli ordini della settimana, gli incassi da ricevere, una quotazione, la bozza di un ordine o la registrazione di un acconto. Lavora sui dati veri di TripMaster, con i permessi della chiave API che hai creato.",
+    "developerName": "TripMaster",
+    "category": "Productivity",
+    "capabilities": [],
+    "websiteURL": "https://www.tripmaster.cloud/",
+    "defaultPrompt": [
+      "Quali ordini partono questa settimana?"
+    ],
+    "logo": "./assets/logo.png"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "tripmaster": {
+      "type": "http",
+      "url": "https://www.tripmaster.cloud/mcp",
+      "bearer_token_env_var": "TRIPMASTER_API_KEY",
+      "default_tools_approval_mode": "writes"
+    }
+  }
+}

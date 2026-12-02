@@ -1,0 +1,20 @@
+{
+  "name": "tripmaster",
+  "interface": {
+    "displayName": "TripMaster"
+  },
+  "plugins": [
+    {
+      "name": "tripmaster",
+      "source": {
+        "source": "local",
+        "path": "./plugins/tripmaster"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

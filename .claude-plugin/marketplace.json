@@ -1,0 +1,16 @@
+{
+  "name": "tripmaster",
+  "description": "TripMaster per Claude Code: collega l'assistente al gestionale di tour operator e agenzie.",
+  "owner": {
+    "name": "TripMaster"
+  },
+  "plugins": [
+    {
+      "name": "tripmaster",
+      "source": "./plugins/tripmaster",
+      "description": "Collega il tuo assistente a TripMaster: ordini, incassi, quotazioni e bozze d'ordine.",
+      "version": "0.8.0",
+      "category": "productivity"
+    }
+  ]
+}

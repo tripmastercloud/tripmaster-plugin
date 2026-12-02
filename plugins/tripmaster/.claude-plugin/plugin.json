@@ -1,0 +1,29 @@
+{
+  "name": "tripmaster",
+  "version": "0.8.0",
+  "description": "Collega il tuo assistente a TripMaster, il gestionale per tour operator e agenzie di viaggio: ordini, incassi, quotazioni, bozze d'ordine e acconti.",
+  "author": {
+    "name": "TripMaster",
+    "url": "https://www.tripmaster.cloud/"
+  },
+  "homepage": "https://www.tripmaster.cloud/",
+  "userConfig": {
+    "api_key": {
+      "type": "string",
+      "title": "Chiave API TripMaster",
+      "description": "Si crea in TripMaster, Impostazioni > Chiavi API",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "mcpServers": {
+    "tripmaster": {
+      "type": "http",
+      "url": "https://www.tripmaster.cloud/mcp",
+      "headers": {
+        "Authorization": "Bearer ${user_config.api_key}",
+        "X-TripMaster-Client": "claude-code"
+      }
+    }
+  }
+}
