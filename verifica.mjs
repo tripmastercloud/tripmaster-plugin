@@ -8,7 +8,6 @@ const RADICE = dirname(fileURLToPath(import.meta.url)); // .../plugins
 const SCHEMA_API = join(RADICE, '..', 'mcp', 'tests', 'api-v1.json');
 const P = 'plugins/tripmaster/';
 const URL_MCP = 'https://www.tripmaster.cloud/mcp';
-const VIETATI = ['template_stampa_crea', 'template_stampa_modifica', 'template_stampa_anteprima'];
 const SCRITTURE = ['ordini_crea', 'ordini_anteprima_stato', 'ordini_cambia_stato', 'pagamenti_registra'];
 const MAX_LOGO = 200 * 1024;
 
@@ -143,13 +142,15 @@ function controlla(file, strumenti) {
     if (!fm) err.push('SKILL.md: manca il frontmatter');
     else {
       if (!/^name:\s*\S+/m.test(fm[1])) err.push('SKILL.md: manca name nel frontmatter');
-      if (!/^description:\s*\S+/m.test(fm[1])) err.push('SKILL.md: manca description nel frontmatter');
+      const descr = /^description:\s*(.*)$/m.exec(fm[1]);
+      if (!descr || !descr[1].trim()) err.push('SKILL.md: manca description nel frontmatter');
+      // Standard Agent Skills: al massimo 1024 caratteri, Codex scarta la skill che lo supera.
+      else if ([...descr[1]].length > 1024) err.push(`SKILL.md: description di ${[...descr[1]].length} caratteri, massimo 1024`);
     }
     const citati = new Set();
     for (const m of skill.matchAll(/`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)`/g)) citati.add(m[1]);
     for (const n of citati) {
-      if (VIETATI.includes(n)) err.push(`SKILL.md: cita ${n}, che non esiste nel plugin`);
-      else if (!strumenti.has(n)) err.push(`SKILL.md: strumento ${n} non esiste in api-v1.json`);
+      if (!strumenti.has(n)) err.push(`SKILL.md: strumento ${n} non esiste in api-v1.json`);
     }
     for (const n of ['me_get', 'quotazione_avvia', 'quotazione_stato', ...SCRITTURE])
       if (!citati.has(n)) err.push(`SKILL.md: non cita ${n}`);
