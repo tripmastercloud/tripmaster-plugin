@@ -6,9 +6,12 @@ import { fileURLToPath } from 'node:url';
 
 const RADICE = dirname(fileURLToPath(import.meta.url)); // .../plugins
 const SCHEMA_API = join(RADICE, '..', 'mcp', 'tests', 'api-v1.json');
+const COMPOSE_MCP = join(RADICE, '..', 'deploy', 'mcp', 'docker-compose.yml');
+const REGISTRY_MCP = join(RADICE, '..', 'mcp', 'registry', 'server.json');
+const SERVER_MCP = join(RADICE, '..', 'mcp', 'server', 'Program.cs');
 const P = 'plugins/tripmaster/';
 const URL_MCP = 'https://www.tripmaster.cloud/mcp';
-const SCRITTURE = ['ordini_crea', 'ordini_anteprima_stato', 'ordini_cambia_stato', 'pagamenti_registra'];
+const SCRITTURE = ['ordini_crea', 'ordini_anteprima_stato', 'ordini_cambia_stato', 'pagamenti_registra', 'posta_anteprima_invio', 'posta_invia'];
 const MAX_LOGO = 200 * 1024;
 
 /** Elenca ricorsivamente i file di una cartella come { percorso relativo con "/": Buffer }. */
@@ -34,8 +37,35 @@ function nomiStrumenti(schema) {
   return nomi;
 }
 
-/** Controlla i file (mappa percorso -> Buffer) e restituisce l'elenco degli errori. */
-function controlla(file, strumenti) {
+/**
+ * Le scritture ammesse in produzione (righe Scritture__N del compose del server MCP): ognuna e' uno strumento dello schema,
+ * i numeri vanno da 0 in su senza buchi ne' doppioni. Sta qui e non nei test di mcp/: girano in un'immagine senza deploy/.
+ */
+function controllaScritture(compose, strumenti) {
+  const righe = compose.split(/\r?\n/).filter((r) => /^\s*Scritture__/.test(r));
+  if (!righe.length) return ['compose MCP: nessuna riga Scritture__N'];
+  const err = [];
+  const numeri = [];
+  const nomi = new Set();
+  for (const riga of righe) {
+    const m = /^\s*Scritture__(\d+):\s*(\w+)\s*$/.exec(riga);
+    if (!m) { err.push(`compose MCP: riga non valida "${riga.trim()}"`); continue; }
+    const [, n, nome] = m;
+    if (!strumenti.has(nome)) err.push(`compose MCP: Scritture__${n}: ${nome} non esiste in api-v1.json`);
+    if (nomi.has(nome)) err.push(`compose MCP: Scritture__${n}: ${nome} c'è già`);
+    if (numeri.includes(Number(n))) err.push(`compose MCP: Scritture__${n} è ripetuta`);
+    nomi.add(nome);
+    numeri.push(Number(n));
+  }
+  for (let n = 0; n < Math.max(...numeri); n++) if (!numeri.includes(n)) err.push(`compose MCP: manca Scritture__${n}`);
+  return err;
+}
+
+/**
+ * Controlla i file (mappa percorso -> Buffer) e restituisce l'elenco degli errori. fuori = versioni scritte fuori dal
+ * pacchetto (percorso -> versione): registry e server MCP escono con la stessa versione del plugin.
+ */
+function controlla(file, strumenti, fuori) {
   const err = [];
   const testo = (p) => (file[p] ? file[p].toString('utf8') : undefined);
   const json = (p) => {
@@ -55,6 +85,8 @@ function controlla(file, strumenti) {
   if (claude && claude.name !== 'tripmaster') err.push('claude plugin.json: name deve essere tripmaster');
   if (codex && !codex.version) err.push('codex plugin.json: manca version');
   if (codex && claude && codex.version !== claude.version) err.push('versione diversa fra Codex e Claude');
+  if (claude)
+    for (const [p, v] of Object.entries(fuori)) if (v !== claude.version) err.push(`${p}: versione ${v}, il plugin ha ${claude.version}`);
   const srvCodex = mcpCodex?.mcpServers?.tripmaster;
   const srvClaude = claude?.mcpServers?.tripmaster;
   if (mcpCodex && !srvCodex) err.push('codex mcp.json: manca mcpServers.tripmaster');
@@ -169,7 +201,11 @@ function controlla(file, strumenti) {
 const strumenti = nomiStrumenti(JSON.parse(readFileSync(SCHEMA_API, 'utf8')));
 const file = leggiCartella(RADICE);
 delete file['verifica.mjs'];
-const errori = controlla(file, strumenti);
+const versioniFuori = {
+  'mcp/registry/server.json': JSON.parse(readFileSync(REGISTRY_MCP, 'utf8')).version,
+  'mcp/server/Program.cs': /\bVersion = "([^"]+)"/.exec(readFileSync(SERVER_MCP, 'utf8'))?.[1],
+};
+const errori = [...controlla(file, strumenti, versioniFuori), ...controllaScritture(readFileSync(COMPOSE_MCP, 'utf8'), strumenti)];
 if (errori.length) {
   for (const e of errori) console.error('ERRORE: ' + e);
   process.exit(1);
