@@ -9,9 +9,11 @@ const SCHEMA_API = join(RADICE, '..', 'mcp', 'tests', 'api-v1.json');
 const COMPOSE_MCP = join(RADICE, '..', 'deploy', 'mcp', 'docker-compose.yml');
 const REGISTRY_MCP = join(RADICE, '..', 'mcp', 'registry', 'server.json');
 const SERVER_MCP = join(RADICE, '..', 'mcp', 'server', 'Program.cs');
+const README_MCP = join(RADICE, '..', 'mcp', 'README.md');
 const P = 'plugins/tripmaster/';
 const URL_MCP = 'https://www.tripmaster.cloud/mcp';
-const SCRITTURE = ['ordini_crea', 'ordini_anteprima_stato', 'ordini_cambia_stato', 'pagamenti_registra', 'posta_anteprima_invio', 'posta_invia'];
+const SCRITTURE = ['ordini_crea', 'ordini_anteprima_stato', 'ordini_cambia_stato', 'pagamenti_registra', 'posta_anteprima_invio', 'posta_invia',
+  'portale_crea_categoria', 'portale_modifica_categoria'];
 const MAX_LOGO = 200 * 1024;
 
 /** Elenca ricorsivamente i file di una cartella come { percorso relativo con "/": Buffer }. */
@@ -39,9 +41,10 @@ function nomiStrumenti(schema) {
 
 /**
  * Le scritture ammesse in produzione (righe Scritture__N del compose del server MCP): ognuna e' uno strumento dello schema,
- * i numeri vanno da 0 in su senza buchi ne' doppioni. Sta qui e non nei test di mcp/: girano in un'immagine senza deploy/.
+ * i numeri vanno da 0 in su senza buchi ne' doppioni, e sono quante ne conta mcp/README.md. Sta qui e non nei test di mcp/:
+ * girano in un'immagine senza deploy/.
  */
-function controllaScritture(compose, strumenti) {
+function controllaScritture(compose, strumenti, readme) {
   const righe = compose.split(/\r?\n/).filter((r) => /^\s*Scritture__/.test(r));
   if (!righe.length) return ['compose MCP: nessuna riga Scritture__N'];
   const err = [];
@@ -58,7 +61,15 @@ function controllaScritture(compose, strumenti) {
     numeri.push(Number(n));
   }
   for (let n = 0; n < Math.max(...numeri); n++) if (!numeri.includes(n)) err.push(`compose MCP: manca Scritture__${n}`);
+  const contate = /In produzione sono (\d+):/.exec(readme)?.[1];
+  if (Number(contate) !== nomi.size) err.push(`compose MCP: ${nomi.size} scritture, mcp/README.md dice ${contate}`);
   return err;
+}
+
+/** Le regole ([regola, parole]) che nessuna riga del testo dice: una riga le dice se porta tutte le parole. */
+function senzaRiga(nome, testo, regole) {
+  const righe = testo.split('\n');
+  return regole.filter(([, parole]) => !righe.some((r) => parole.every((s) => r.includes(s)))).map(([regola]) => `${nome}: manca la regola: ${regola}`);
 }
 
 /**
@@ -189,12 +200,30 @@ function controlla(file, strumenti, fuori) {
     if (!/Idempotency-Key/.test(skill)) err.push('SKILL.md: non cita Idempotency-Key');
     if (!/confermaToken/.test(skill)) err.push('SKILL.md: non cita confermaToken');
     if (!/esito è incerto/i.test(skill)) err.push("SKILL.md: non tratta l'esito incerto");
+    err.push(...senzaRiga('SKILL.md', skill, [
+      // Un template collegato a un'offerta diventa pubblico, e i dati di esempio non hanno un fornitore: provato con quelli, un
+      // template che stampa il suo IBAN sembra pulito.
+      ['provare il template di idTemplateStampa con un listino vero', ['`idTemplateStampa`', '`idRecord`', '`listini_lista`', 'dati di esempio']],
+      // Delle offerte non c'e' uno storico, e l'email agli Admin porta solo la prima modifica di un'ora.
+      ['scrivere in chat i valori di prima', ['`portale_dettaglio_categoria`', '**per intero**', "l'unica copia"]],
+      // L'elenco non mostra descrizione, tipi pacchetto ne' template: dopo una modifica incerta sembrerebbe non fatta.
+      ["rileggere il dettaglio dopo una modifica dall'esito incerto", ['esito è incerto', '`tutte: true`', '`portale_dettaglio_categoria`']],
+      ['VERSIONE_CAMBIATA e GIA_PRESENTE possono venire dal proprio tentativo', ['esito incerto', '`VERSIONE_CAMBIATA`', '`GIA_PRESENTE`', 'tuo primo tentativo']],
+      ['dove trovare gli id dei template senza il pacchetto Template di stampa', ['`template_stampa_lista`', 'pacchetto Template di stampa', '`listini_stampe`']],
+    ]));
   }
   const readme = testo(P + 'README.md');
   if (readme === undefined) err.push('manca README.md');
-  else
-    for (const s of ['TRIPMASTER_API_KEY', 'codex plugin marketplace add', 'codex plugin add', 'Chiavi API'])
+  else {
+    for (const s of ['TRIPMASTER_API_KEY', 'codex plugin marketplace add', 'codex plugin add', 'Chiavi API', 'listino vero'])
       if (!readme.includes(s)) err.push(`README.md: manca "${s}"`);
+    err.push(...senzaRiga('README.md', readme, [
+      // I template delle offerte si scelgono uno per uno: disattivare il vecchio toglierebbe il PDF a un'altra offerta.
+      ["non disattivare gli altri template delle offerte, dove dice di disattivare il vecchio", ['disattivando il vecchio dello stesso tipo, tranne']],
+      ["l'email agli Admin porta solo la prima modifica dell'ora", ["una all'ora per offerta", 'solo la prima']],
+      ['per scegliere i template serve il pacchetto Template di stampa', ['pacchetto Portale', '`portale:write`', 'pacchetto Template di stampa']],
+    ]));
+  }
   return err;
 }
 
@@ -205,7 +234,8 @@ const versioniFuori = {
   'mcp/registry/server.json': JSON.parse(readFileSync(REGISTRY_MCP, 'utf8')).version,
   'mcp/server/Program.cs': /\bVersion = "([^"]+)"/.exec(readFileSync(SERVER_MCP, 'utf8'))?.[1],
 };
-const errori = [...controlla(file, strumenti, versioniFuori), ...controllaScritture(readFileSync(COMPOSE_MCP, 'utf8'), strumenti)];
+const errori = [...controlla(file, strumenti, versioniFuori),
+  ...controllaScritture(readFileSync(COMPOSE_MCP, 'utf8'), strumenti, readFileSync(README_MCP, 'utf8'))];
 if (errori.length) {
   for (const e of errori) console.error('ERRORE: ' + e);
   process.exit(1);
