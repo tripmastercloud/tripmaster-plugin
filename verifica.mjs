@@ -12,9 +12,8 @@ const SERVER_MCP = join(RADICE, '..', 'mcp', 'server', 'Program.cs');
 const README_MCP = join(RADICE, '..', 'mcp', 'README.md');
 const P = 'plugins/tripmaster/';
 const URL_MCP = 'https://www.tripmaster.cloud/mcp';
-const SCRITTURE = ['ordini_crea', 'ordini_anteprima_stato', 'ordini_cambia_stato', 'pagamenti_registra', 'posta_anteprima_invio', 'posta_invia',
-  'portale_crea_categoria', 'portale_modifica_categoria'];
 const MAX_LOGO = 200 * 1024;
+const MAX_SKILL = 4000;
 
 /** Elenca ricorsivamente i file di una cartella come { percorso relativo con "/": Buffer }. */
 function leggiCartella(dir) {
@@ -195,22 +194,11 @@ function controlla(file, strumenti, fuori) {
     for (const n of citati) {
       if (!strumenti.has(n)) err.push(`SKILL.md: strumento ${n} non esiste in api-v1.json`);
     }
-    for (const n of ['me_get', 'quotazione_avvia', 'quotazione_stato', ...SCRITTURE])
-      if (!citati.has(n)) err.push(`SKILL.md: non cita ${n}`);
-    if (!/Idempotency-Key/.test(skill)) err.push('SKILL.md: non cita Idempotency-Key');
-    if (!/confermaToken/.test(skill)) err.push('SKILL.md: non cita confermaToken');
+    for (const n of ['me_get', 'guida'])
+      if (!skill.includes(`\`${n}\``)) err.push(`SKILL.md: non cita ${n}`);
     if (!/esito è incerto/i.test(skill)) err.push("SKILL.md: non tratta l'esito incerto");
-    err.push(...senzaRiga('SKILL.md', skill, [
-      // Un template collegato a un'offerta diventa pubblico, e i dati di esempio non hanno un fornitore: provato con quelli, un
-      // template che stampa il suo IBAN sembra pulito.
-      ['provare il template di idTemplateStampa con un listino vero', ['`idTemplateStampa`', '`idRecord`', '`listini_lista`', 'dati di esempio']],
-      // Delle offerte non c'e' uno storico, e l'email agli Admin porta solo la prima modifica di un'ora.
-      ['scrivere in chat i valori di prima', ['`portale_dettaglio_categoria`', '**per intero**', "l'unica copia"]],
-      // L'elenco non mostra descrizione, tipi pacchetto ne' template: dopo una modifica incerta sembrerebbe non fatta.
-      ["rileggere il dettaglio dopo una modifica dall'esito incerto", ['esito è incerto', '`tutte: true`', '`portale_dettaglio_categoria`']],
-      ['VERSIONE_CAMBIATA e GIA_PRESENTE possono venire dal proprio tentativo', ['esito incerto', '`VERSIONE_CAMBIATA`', '`GIA_PRESENTE`', 'tuo primo tentativo']],
-      ['dove trovare gli id dei template senza il pacchetto Template di stampa', ['`template_stampa_lista`', 'pacchetto Template di stampa', '`listini_stampe`']],
-    ]));
+    // Il manuale e le sue regole (controllate da mcp/tests/GuidaTests.cs) stanno sul server, che si aggiorna senza ripubblicare.
+    if ([...skill.slice(fm?.[0].length ?? 0)].length > MAX_SKILL) err.push('SKILL.md: il manuale sta in mcp/server/Guida, qui solo il rimando');
   }
   const readme = testo(P + 'README.md');
   if (readme === undefined) err.push('manca README.md');
