@@ -106,12 +106,12 @@ Gli strumenti sono `pagamenti_prima_nota_mese`, `pagamenti_prima_nota_anno` e `p
 
 ### "Prepara la fattura dell'ordine" / "Fattura l'ordine"
 
-Per sapere **quali** ordini sono da fatturare usa `ordini_lista` con `daFatturare: true`, mai un'anteprima per ogni ordine: l'anteprima serve solo per gli ordini che l'utente vuole fatturare.
+Per sapere **quali** ordini sono da fatturare usa `ordini_lista` con `daFatturare: true`, mai un'anteprima per ogni ordine: l'anteprima serve solo per gli ordini che l'utente vuole fatturare. Fra questi ci sono anche gli ordini con la sola fattura scartata dallo SDI: prima di preparare una fattura cerca quelle dell'ordine con `fatturazione_fatture` (`idServizio` = id del blocco) e, se una è `Rifiutata`, dillo e fermati: si corregge dentro TripMaster, rifatturare l'ordine da qui gli darebbe due fatture.
 
 1. Chiama `fatturazione_anteprima_fatture_ordine` con l'id dell'ordine: senza `idBlocchi` prende tutti i blocchi ancora da fatturare; `dataFattura` solo se l'utente la dice, altrimenti è oggi. Non salva niente.
 2. Mostra per ogni fattura destinatario, tipo, righe e totale, e **tutti i `controlli`**. Con `bloccante` la bozza non si crea finché non si corregge (ordine da confermare: proponi `ordini_anteprima_stato`; dati del cliente mancanti: correggi l'anagrafica). Di' anche i `blocchiEsclusi` col motivo e gli `avvisi`.
 3. Dopo il sì, `fatturazione_crea_bozze_da_ordine` con gli stessi `idBlocchi` e `dataFattura`: crea tutte le bozze o nessuna. Richiamata sulla stessa cosa non duplica: risponde 422 (`BLOCCO_GIA_FATTURATO` con gli stessi `idBlocchi`, `NESSUN_BLOCCO_DA_FATTURARE` senza).
-4. Ricorda che sono **bozze**: numero e invio allo SDI si fanno dentro TripMaster. La bozza conta già come fattura dell'ordine (il promemoria "fattura da emettere" si chiude).
+4. Ricorda che sono **bozze**: numero e invio allo SDI si fanno dentro TripMaster. La bozza conta già come fattura dei suoi blocchi; il promemoria "fattura da emettere" dell'ordine si chiude quando tutti i blocchi con un importo hanno la fattura.
 5. `BLOCCO_GIA_FATTURATO` vuol dire che il blocco ha già una fattura, anche in bozza: cercala con `fatturazione_fatture` (`idServizio` = id del blocco), mostrala e non rifarla. `NESSUN_BLOCCO_DA_FATTURARE` ha tre significati e **va letto il messaggio**: "hanno gia' una fattura" = i blocchi sono già fatturati (fai come sopra); "Nessuna fattura da creare" seguito da blocchi con un motivo = i blocchi chiesti sono esclusi e **non c'è nessuna fattura già fatta**: di' all'utente il motivo (sono gli stessi `blocchiEsclusi` dell'anteprima), mai che è già fatturato; "non ha blocchi da fatturare" = l'ordine non ha blocchi.
 6. Senza il permesso `clienti:read` codice fiscale e partita IVA del cliente non si vedono, nemmeno nei controlli e nei messaggi.
 
@@ -135,7 +135,7 @@ Per sapere **quali** ordini sono da fatturare usa `ordini_lista` con `daFatturar
 
 1. Si eliminano solo le bozze: una fattura emessa si storna con la nota di credito.
 2. Prima `fatturazione_anteprima_eliminazione_bozza` (non toglie niente: dice se si può, cosa lo blocca, quali blocchi d'ordine tornano da fatturare, quali pagamenti restano senza fattura, che il promemoria non si riapre), mostrala e aspetta un sì esplicito, poi `fatturazione_elimina_bozza` con il `confermaToken`. Con `ANTEPRIMA_SCADUTA` rifai l'anteprima e mostrala di nuovo. Serve il permesso `fatture:delete`: se manca dillo, non cercare altre strade.
-3. Se la bozza è la correzione di una fattura scartata dallo SDI (l'anteprima lo dice), eliminandola nessun blocco torna da fatturare: i blocchi restano della scartata, che si corregge dentro TripMaster. Non rifatturarli con `fatturazione_crea_bozze_da_ordine`.
+3. Se la bozza è la correzione di una fattura scartata dallo SDI (l'anteprima lo dice), eliminandola nessun blocco torna da fatturare: i blocchi restano della scartata, che si corregge dentro TripMaster. L'ordine però torna fra quelli con `daFatturare: true` finché non la si corregge. Non rifatturarli con `fatturazione_crea_bozze_da_ordine`.
 4. Le righe di una bozza non si modificano da qui: per correggerla eliminala e rifalla, oppure correggila dentro TripMaster.
 
 ### "Mandami il voucher" / "Fammi il preventivo in PDF" / "Stampa l'ordine"
